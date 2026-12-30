@@ -359,11 +359,11 @@ function buildSlop(color){
   return g;
 }
 
-const player={pos:new THREE.Vector3(0,0,20),velY:0,y:0,angle:Math.PI,hp:5,invuln:0,attackCd:0};
+const player={pos:new THREE.Vector3(21,0,38),velY:0,y:0,angle:Math.PI,hp:5,invuln:0,attackCd:0};
 const keyMesh=buildKey();scene.add(keyMesh);
 const aiaMesh=buildAia();scene.add(aiaMesh);
 const slops=[];
-[[0,58,0xff3d68,'Clickbait'],[-72,34,0xb388ff,'Deepfake'],[86,-28,0xff8a3d,'SpamBot']].forEach(([mx,my,color,name])=>{
+[[24,58,0xff3d68,'Clickbait'],[-72,34,0xb388ff,'Deepfake'],[86,-28,0xff8a3d,'SpamBot']].forEach(([mx,my,color,name])=>{
   const [fx,fy]=ensureFree(mx,my);
   const mesh=buildSlop(color);scene.add(mesh);
   slops.push({mesh,name,hp:3,alive:true,pos:V3(fx,fy,2.6),phase:rand(0,6.28),portal:null});
@@ -498,6 +498,7 @@ addEventListener('resize',()=>{
 });
 
 /* ---------- loop ---------- */
+camera.position.set(21,7.2,53);
 const clock=new THREE.Clock();
 let walkPhase=0;
 function animate(){
@@ -584,7 +585,7 @@ function animate(){
       const away=player.pos.clone().sub(s.pos).setY(0).normalize();
       player.pos.add(away.multiplyScalar(4));
       if(player.hp<=0){
-        player.hp=5;player.pos.set(0,0,20);
+        player.hp=5;player.pos.set(21,0,38);
         say('Aia','Key! Ti ho tirato fuori dai guai e riportato all\'incrocio. HP ripristinati: riproviamo con calma.');
         updateStats();
       }else{
@@ -614,7 +615,13 @@ function animate(){
     player.pos.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
     2.1+Math.sin(camPitch)*camDist,
     player.pos.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
-  camera.position.lerp(camPos,Math.min(1,dt*5));
+  // collisione camera: se la posizione desiderata è dentro un palazzo, avvicinala
+  for(let f=1;f>=0.25;f-=0.15){
+    const test=camTarget.clone().lerp(camPos,f);
+    if(!blocked(test.x,-test.z)||test.y>34){camPos.copy(test);break;}
+    if(f<=0.3)camPos.y=36;
+  }
+  camera.position.lerp(camPos,Math.min(1,dt*7));
   camera.lookAt(camTarget);
   neonLight.intensity=850+Math.sin(t*7)*90;
   renderer.render(scene,camera);
