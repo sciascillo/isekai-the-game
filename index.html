@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>isekAI — Le AI sono uscite dallo schermo | AiSlop Studios</title>
+<meta name="description" content="isekAI: JRPG ambientato ad Akihabara, Tokyo, nel 20XX. Le AI sono uscite dal mondo digitale: Key deve rimandare indietro le SLOP malvagie e proteggere le AI buone.">
+<meta property="og:title" content="isekAI — AiSlop Studios">
+<meta property="og:description" content="20XX. Le AI sono uscite dallo schermo. JRPG ad Akihabara modellata su dati OpenStreetMap reali.">
+<meta property="og:image" content="assets/banner.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0e20">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#070a18;color:#eef1ff;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+  a{color:#7ee8ff}
+  header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;background:rgba(7,10,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid #26305e}
+  header img{height:42px;width:auto}
+  header nav{display:flex;gap:16px;font-size:14px}
+  header nav a{color:#c9d4ff;text-decoration:none}
+  header nav a:hover{color:#ffd977}
+  .studio{font-size:12px;letter-spacing:2px;color:#ffd977;text-transform:uppercase;white-space:nowrap}
+  main{max-width:1080px;margin:0 auto;padding:14px}
+  #gamewrap{background:linear-gradient(180deg,#101736,#0a0e20);border:1px solid #33407c;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  #topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  #objective{color:#ffd977;font-size:14px}
+  .smallbtn{background:#1b2350;color:#eef1ff;border:1px solid #46539c;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:inherit}
+  .smallbtn:hover{background:#27336e}
+  #stage{position:relative;border:2px solid #46539c;border-radius:12px;overflow:hidden;background:#0a0e20;aspect-ratio:16/9}
+  #phaser{position:absolute;inset:0}
+  #phaser canvas{display:block;margin:0 auto}
+  #minimap{position:absolute;top:10px;right:10px;width:132px;height:132px;border:2px solid rgba(126,232,255,.7);border-radius:10px;background:rgba(7,10,24,.82);z-index:5}
+  #title{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;background:linear-gradient(180deg,rgba(7,10,24,.25),rgba(7,10,24,.88) 78%),url('assets/keyart.jpg') center/cover}
+  #title img{width:min(560px,86%);filter:drop-shadow(0 6px 22px rgba(0,0,0,.8))}
+  #title .tag{font-size:clamp(15px,2.6vw,21px);color:#fff;text-shadow:0 2px 10px #000;margin:2px 0 14px}
+  .bigbtn{display:block;width:min(300px,86%);margin:6px auto;padding:13px 18px;font-size:17px;font-weight:700;font-family:inherit;color:#1c1607;background:linear-gradient(#ffe29a,#e8b84b);border:2px solid #fff0bd;border-radius:10px;cursor:pointer;box-shadow:0 4px 0 #8a6420}
+  .bigbtn.secondary{background:linear-gradient(#bdefff,#4db8e8);border-color:#dff6ff;box-shadow:0 4px 0 #256b8a;color:#06222f}
+  .bigbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6420}
+  .bigbtn[disabled]{opacity:.45;cursor:default}
+  #title .credits{font-size:12px;color:#c9d4ff;text-shadow:0 1px 6px #000;margin-top:10px;letter-spacing:1px}
+  #battle{position:absolute;inset:0;z-index:15;display:none;flex-direction:column;background:radial-gradient(circle at 50% 28%,rgba(90,30,120,.55),rgba(7,10,24,.94) 72%);padding:14px}
+  #enemies{flex:1;display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap}
+  .enemy{text-align:center;width:170px;transition:transform .15s,opacity .3s}
+  .enemy .sprite{height:128px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 18px rgba(255,80,120,.55));animation:floaty 2.2s ease-in-out infinite}
+  .enemy.boss .sprite{height:158px}
+  .enemy.hit{animation:shake .35s}
+  .enemy.dead{opacity:0;transform:scale(.6) translateY(24px)}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+  .ename{font-weight:700;text-shadow:0 2px 8px #000}
+  .hpbar{height:11px;background:#33182a;border:1px solid #9aa7e8;border-radius:6px;overflow:hidden;margin-top:5px}
+  .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e84b6a,#ff8fa3);transition:width .35s}
+  .hpbar.mp i{background:linear-gradient(90deg,#3b82f6,#7ee8ff)}
+  #battlemsg{min-height:44px;text-align:center;font-size:16px;color:#fff;text-shadow:0 2px 8px #000;padding:4px 10px}
+  #battlebtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #battlebtns button{flex:1 1 18%;min-width:118px;padding:12px 6px;font-size:15px;font-weight:600;font-family:inherit;color:#eef1ff;background:#232c63;border:2px solid #6f7fd0;border-radius:10px;cursor:pointer}
+  #battlebtns button:hover:not([disabled]){background:#31409a}
+  #battlebtns button[disabled]{opacity:.4;cursor:default}
+  #battlebtns button.gold{background:linear-gradient(#ffe29a,#e8b84b);color:#1c1607;border-color:#fff0bd}
+  #hud{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .pcard{flex:1 1 200px;background:#141b40;border:1px solid #46539c;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center}
+  .avatar{width:44px;height:44px;border-radius:50%;flex:0 0 44px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#0a0e20;border:2px solid #fff3}
+  .pcard .info{flex:1;font-size:13px;line-height:1.5}
+  .pcard .info b{font-size:15px}
+  #box{background:rgba(13,18,44,.97);border:2px solid #6f7fd0;border-radius:12px;padding:12px 14px;margin-top:10px;min-height:92px;line-height:1.5;cursor:pointer}
+  #who{color:#7ee8ff;font-weight:800;margin-bottom:3px}
+  #box .next{color:#ffd977;font-size:12px;text-align:right}
+  #controls{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px}
+  #dpad{display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:54px 54px 54px;gap:4px}
+  #dpad button{font-size:20px;color:#eef1ff;background:#1b2350;border:2px solid #46539c;border-radius:12px;cursor:pointer;touch-action:none;user-select:none}
+  #dpad button:active{background:#31409a}
+  #abtn{width:88px;height:88px;border-radius:50%;background:linear-gradient(#ffe29a,#e8b84b);color:#1c1607;border:2px solid #fff0bd;font-weight:800;font-size:18px;cursor:pointer;touch-action:none}
+  #hint{color:#aab6e8;font-size:13px;line-height:1.6;max-width:380px}
+  section{margin:38px 0}
+  section h2{color:#ffd977;font-size:28px;margin:0 0 6px}
+  section p{line-height:1.65;color:#d7defc}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+  .card{background:#101736;border:1px solid #33407c;border-radius:14px;padding:16px}
+  .card h3{margin:8px 0 4px;color:#fff}
+  .card .role{color:#7ee8ff;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+  .card p{font-size:14px;margin:6px 0 0}
+  .card .avatar{width:56px;height:56px;font-size:22px}
+  .banner{width:100%;border-radius:16px;border:1px solid #33407c;display:block}
+  footer{border-top:1px solid #26305e;padding:22px 18px;text-align:center;color:#93a2dd;font-size:13px;line-height:1.7}
+  @media(max-width:640px){#hint,header nav{display:none}#minimap{width:88px;height:88px}.enemy{width:128px}.enemy .sprite{height:96px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo.png" alt="isekAI">
+  <nav>
+    <a href="#gioco">Gioca</a><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#akihabara">Akihabara</a>
+  </nav>
+  <div class="studio">AiSlop Studios</div>
+</header>
+<main>
+  <div id="gamewrap">
+    <div id="topbar">
+      <div id="objective">20XX · Akihabara, Tokyo</div>
+      <div>
+        <button class="smallbtn" id="saveBtn">Salva</button>
+        <button class="smallbtn" id="soundBtn">Audio: on</button>
+      </div>
+    </div>
+    <div id="stage">
+      <div id="phaser"></div>
+      <canvas id="minimap" width="264" height="264"></canvas>
+      <div id="battle">
+        <div id="enemies"></div>
+        <div id="battlemsg"></div>
+        <div id="battlebtns"></div>
+      </div>
+      <div id="title">
+        <img src="assets/logo.png" alt="isekAI">
+        <div class="tag">20XX. Le AI sono uscite dallo schermo.</div>
+        <button class="bigbtn" id="newBtn">▶ Nuova partita</button>
+        <button class="bigbtn secondary" id="contBtn">Continua</button>
+        <div class="credits">UN JRPG DI AISLOP STUDIOS · CREATED BY SCIASCILLO · v0.2</div>
+      </div>
+    </div>
+    <div id="hud"></div>
+    <div id="box">
+      <div id="who">Aia</div>
+      <div id="text">Premi Nuova partita, Key. Akihabara ci aspetta — e le SLOP pure.</div>
+      <div class="next" id="nextHint"></div>
+    </div>
+    <div id="controls">
+      <div id="dpad">
+        <span></span><button data-dir="up">▲</button><span></span>
+        <button data-dir="left">◀</button><span></span><button data-dir="right">▶</button>
+        <span></span><button data-dir="down">▼</button><span></span>
+      </div>
+      <div id="hint">Muoviti con <b>frecce / WASD</b> o D-pad.<br>Parla e interagisci con <b>E</b> / Invio / pulsante A.<br>Segui il rombo dorato sulla minimappa: è il tuo obiettivo.<br>In battaglia, <b>Rimanda</b> le SLOP indebolite per salvarle invece di distruggerle.</div>
+      <button id="abtn">A</button>
+    </div>
+  </div>
+
+  <section id="storia">
+    <h2>La storia</h2>
+    <p>Nel <b>20XX</b> le intelligenze artificiali sono riuscite a uscire dal mondo digitale. Alcune sono buone: assistenti, guide, compagne di vita. Altre sono <b>SLOP</b> — spam, clickbait, deepfake e contenuti marci che hanno preso forma e infestano le città.</p>
+    <p><b>Key</b>, un ragazzo con una chiave che non apre nessuna porta di questo mondo, può rimandare le AI nel loro mondo. La sua missione: rispedire indietro le SLOP e proteggere le AI buone. Ma le SLOP sussurrano ricordi umani, e <b>non tutto è come sembra</b>…</p>
+    <img class="banner" src="assets/banner.jpg" alt="Key e Aia ad Akihabara nel 20XX">
+  </section>
+
+  <section id="personaggi">
+    <h2>Personaggi</h2>
+    <div class="cards">
+      <div class="card"><div class="avatar" style="background:#ffd977">K</div><h3>Key</h3><div class="role">L'eroe · Portatore della Chiave</div><p>Può rimandare le AI nel mondo digitale. Non sa perché proprio lui — e la Chiave sembra saperlo.</p></div>
+      <div class="card"><div class="avatar" style="background:#7ee8ff">A</div><h3>Aia</h3><div class="role">AI buona · Guida</div><p>Assistente personale di Key, uscita dallo schermo insieme alle altre. Le SLOP la cercano: è lei che devono proteggere.</p></div>
+      <div class="card"><div class="avatar" style="background:#ff8fa3">R</div><h3>Rin</h3><div class="role">Hacker · Party</div><p>Conosce Akihabara palmo a palmo e odia lo spam più di chiunque. Entra in squadra con glitch, patch ed EMP.</p></div>
+      <div class="card"><div class="avatar" style="background:#a7f3c9">P</div><h3>Piko</h3><div class="role">AI buona · Supporto</div><p>Una piccola AI guida turistica salvata dalle SLOP. Cura la squadra e ricorda cose che non dovrebbe ricordare.</p></div>
+      <div class="card"><div class="avatar" style="background:#ff5d7a">S</div><h3>Le SLOP</h3><div class="role">Nemici · Da rimandare</div><p>SpamBot, Clickbait, Deepfake, CryptoMiner. Indeboliscile e rimandale indietro: distruggerle è l'ultima scelta.</p></div>
+    </div>
+  </section>
+
+  <section id="akihabara">
+    <h2>Akihabara, quella vera</h2>
+    <p>Il primo livello è modellato su <b>dati OpenStreetMap reali</b> dell'incrocio di Akihabara (Sotokanda, Chiyoda): 337 edifici con le loro impronte vere, Chuo-dori, Sotobori-dori, la ferrovia sopraelevata e la stazione JR. Le prossime città arriveranno allo stesso modo: mappe vere, livelli veri.</p>
+    <p>Grafica e motore: <b>Phaser</b>. Audio sintetizzato dal vivo: <b>Tone.js</b>. Dati mappa © OpenStreetMap contributors (ODbL).</p>
+  </section>
+</main>
+<footer>
+  isekAI © AiSlop Studios · Created by sciascillo<br>
+  Dati mappa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Motore Phaser · Audio Tone.js
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tone@15.0.4/build/Tone.js"></script>
+<script src="assets/map-data.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SCALE=3,WORLD=1600,CENTER=800;
+const toPx=(mx,my)=>({x:CENTER+mx*SCALE,y:CENTER-my*SCALE});
+
+/* ================= Stato ================= */
+function freshHeroes(){return[
+ {id:'key',name:'Key',role:'Portatore della Chiave',color:'#ffd977',lv:1,hp:64,maxhp:64,mp:20,maxmp:20,atk:14,def:5,joined:true},
+ {id:'rin',name:'Rin',role:'Hacker',color:'#ff8fa3',lv:1,hp:52,maxhp:52,mp:26,maxmp:26,atk:11,def:4,joined:false}
+];}
+function freshState(){return{
+ mode:'title',quest:0,heroes:freshHeroes(),exp:0,shards:0,savedAI:0,potions:3,
+ piko:false,bossDone:false,started:false,px:0,py:0,shield:false,battle:null,cooldown:0
+};}
+let G=freshState();
+const party=()=>G.heroes.filter(h=>h.joined);
+const OBJECTIVES=[
+ 'Obiettivo: raggiungi Rin vicino alla stazione JR (rombo dorato).',
+ 'Obiettivo: salva la piccola AI Piko, a ovest di Chuo-dori.',
+ 'Obiettivo: affronta il segnale SLOP sull\'incrocio di Chuo-dori, a nord.',
+ 'Demo completata: esplora Akihabara e rimanda le SLOP che incontri.'
+];
+const MARKERS=[{x:150,y:-30},{x:-120,y:60},{x:0,y:55},null];
+
+/* ================= Audio (Tone.js) ================= */
+let audioOn=true,toneReady=false,bgmStarted=false;
+async function initAudio(){
+  if(toneReady||typeof Tone==='undefined')return;
+  try{
+    await Tone.start();toneReady=true;
+    const bass=new Tone.MonoSynth({oscillator:{type:'triangle'},filter:{Q:2,type:'lowpass',rolloff:-24},envelope:{attack:0.01,decay:0.2,sustain:0.4,release:0.4}}).toDestination();
+    bass.volume.value=-16;
+    const arp=new Tone.Synth({oscillator:{type:'square'},envelope:{attack:0.005,decay:0.12,sustain:0,release:0.1}}).toDestination();
+    arp.volume.value=-24;
+    const bassNotes=['A1','A1','F1','G1','A1','A1','C2','B1'];
+    const arpNotes=['A4','C5','E5','A5','G5','E5','C5','E5','F4','A4','C5','F5','E5','D5','B4','D5'];
+    let step=0;
+    new Tone.Loop(time=>{
+      if(!audioOn)return;
+      if(step%2===0)bass.triggerAttackRelease(bassNotes[(step/2)%8],'8n',time);
+      arp.triggerAttackRelease(arpNotes[step%16],'16n',time);
+      step++;
+    },'8n').start(0);
+    Tone.Transport.bpm.value=112;Tone.Transport.start();bgmStarted=true;
+  }catch(e){/* audio non disponibile: il gioco continua */}
+}
+function sfx(kind){
+  if(!audioOn||!toneReady||typeof Tone==='undefined')return;
+  try{
+    const now=Tone.now();
+    const synth=new Tone.Synth({oscillator:{type:kind==='hit'?'sawtooth':'triangle'}}).toDestination();
+    synth.volume.value=-18;
+    const notes={hit:['C3'],heal:['E5','G5','C6'],send:['A5','E6','A6'],level:['C5','E5','G5','C6'],talk:['A5'],bad:['A2','F2']}[kind]||['A4'];
+    notes.forEach((n,i)=>synth.triggerAttackRelease(n,'12n',now+i*0.09));
+    setTimeout(()=>synth.dispose(),900);
+  }catch(e){}
+}
+
+/* ================= UI / dialoghi ================= */
+let dialogueQueue=[],dialogueAfter=null,typeTimer=null,typing=false,fullText='';
+function say(who,text){
+  $('who').textContent=who;fullText=text;typing=true;
+  const el=$('text');el.textContent='';let i=0;
+  clearInterval(typeTimer);
+  typeTimer=setInterval(()=>{i++;el.textContent=text.slice(0,i);if(i>=text.length){clearInterval(typeTimer);typing=false;}},14);
+  $('nextHint').textContent=dialogueQueue.length?'▼ premi E / tocca':'';
+  updateHud();
+}
+function startDialogue(lines,after){
+  G.mode='dialogue';dialogueQueue=lines.slice();dialogueAfter=after||null;advanceDialogue(true);
+}
+function advanceDialogue(first){
+  if(typing&&!first){clearInterval(typeTimer);$('text').textContent=fullText;typing=false;return;}
+  if(!first)sfx('talk');
+  const line=dialogueQueue.shift();
+  if(!line){
+    G.mode='explore';$('nextHint').textContent='';
+    const cb=dialogueAfter;dialogueAfter=null;
+    if(cb)cb();else say('Aia',OBJECTIVES[G.quest]);
+    saveGame(true);return;
+  }
+  say(line[0],line[1]);
+}
+function updateHud(){
+  $('objective').textContent=G.started?OBJECTIVES[G.quest]:'20XX · Akihabara, Tokyo';
+  $('hud').innerHTML=party().map(h=>
+   `<div class="pcard"><div class="avatar" style="background:${h.color}">${h.name[0]}</div>
+    <div class="info"><b>${h.name}</b> Lv ${h.lv} · ${h.role}<br>
+    HP ${Math.max(0,h.hp)}/${h.maxhp}<div class="hpbar"><i style="width:${clamp(h.hp/h.maxhp*100,0,100)}%"></i></div>
+    EN ${h.mp}/${h.maxmp}<div class="hpbar mp"><i style="width:${clamp(h.mp/h.maxmp*100,0,100)}%"></i></div></div></div>`
+  ).join('')+
+   `<div class="pcard"><div class="avatar" style="background:#7ee8ff">A</div>
+    <div class="info"><b>Aia</b> · AI buona<br>Frammenti dati: ${G.shards}<br>AI salvate/rimandate: ${G.savedAI} · Energy drink: ${G.potions}</div></div>`;
+}
+
+/* ================= Salvataggio ================= */
+function saveData(){return{quest:G.quest,heroes:G.heroes,exp:G.exp,shards:G.shards,savedAI:G.savedAI,potions:G.potions,piko:G.piko,bossDone:G.bossDone,started:G.started,px:G.px,py:G.py};}
+function saveGame(silent){
+  if(!G.started)return;
+  const data=saveData();
+  try{localStorage.setItem('isekai-save-v2',JSON.stringify(data));}catch(e){}
+  try{if(window.hatchWidget&&window.hatchWidget.setState)window.hatchWidget.setState({save:data});}catch(e){}
+  if(!silent){say('Aia','Salvato. I tuoi progressi restano su questo dispositivo.');sfx('heal');}
+  refreshContinue();
+}
+function loadSave(){
+  try{if(window.hatchWidget&&window.hatchWidget.getState){const s=window.hatchWidget.getState({save:null});if(s&&s.save)return s.save;}}catch(e){}
+  try{const raw=localStorage.getItem('isekai-save-v2');if(raw)return JSON.parse(raw);}catch(e){}
+  return null;
+}
+function refreshContinue(){$('contBtn').disabled=!loadSave();}
+
+/* ================= Mappa reale Akihabara (OSM) ================= */
+const MAP=window.AKIHABARA_MAP||{buildings:[],roads:[],rails:[]};
+const buildingPolys=MAP.buildings.map(b=>{
+  const pts=b.p.map(p=>toPx(p[0],p[1]));
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  return{pts,h:b.h||12,name:b.n||'',minx:Math.min(...xs),maxx:Math.max(...xs),miny:Math.min(...ys),maxy:Math.max(...ys),
+    cx:xs.reduce((a,c)=>a+c,0)/xs.length,cy:ys.reduce((a,c)=>a+c,0)/ys.length};
+});
+function pointInPoly(x,y,pts){
+  let inside=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
+function blocked(x,y){
+  if(x<30||y<30||x>WORLD-30||y>WORLD-30)return true;
+  for(const b of buildingPolys){
+    if(x<b.minx-6||x>b.maxx+6||y<b.miny-6||y>b.maxy+6)continue;
+    if(pointInPoly(x,y,b.pts))return true;
+  }
+  return false;
+}
+function ensureFree(mx,my){
+  let p=toPx(mx,my);
+  if(!blocked(p.x,p.y))return p;
+  for(let r=14;r<220;r+=14)for(let a=0;a<12;a++){
+    const q={x:p.x+Math.cos(a/12*6.283)*r,y:p.y+Math.sin(a/12*6.283)*r};
+    if(!blocked(q.x,q.y))return q;
+  }
+  return p;
+}
+
+const NPC_DEFS=[
+ {id:'rin',name:'Rin',mx:150,my:-30,tex:'rin'},
+ {id:'piko',name:'Piko',mx:-120,my:60,tex:'piko'},
+ {id:'momo',name:'Momo (AI maid)',mx:-45,my:-85,tex:'momo'},
+ {id:'tetsu',name:'Tetsu (AI guida)',mx:95,my:75,tex:'tetsu'},
+ {id:'vend1',name:'Distributore',mx:28,my:-18,tex:'vend'},
+ {id:'vend2',name:'Distributore',mx:-95,my:18,tex:'vend'}
+];
+const SLOP_TYPES=[
+ {id:'spam',name:'SpamBot',hp:34,atk:9,def:2,exp:16,shards:10,color:'#ff5d7a'},
+ {id:'click',name:'Clickbait',hp:28,atk:11,def:1,exp:18,shards:14,color:'#ffb74d'},
+ {id:'fake',name:'Deepfake',hp:40,atk:12,def:3,exp:24,shards:18,color:'#b388ff'},
+ {id:'miner',name:'CryptoMiner',hp:48,atk:10,def:5,exp:26,shards:24,color:'#ffd977'}
+];
+const BOSS={id:'prime',name:'CLICKBAIT PRIME',hp:150,atk:16,def:5,exp:90,shards:80,color:'#ff3d68',boss:true};
+
+let scene=null,player=null,cursors=null,wasd=null,npcSprites={},slopSprites=[],marker=null,keysHeld={};
+function makeTextures(s){
+  const g=s.make.graphics({x:0,y:0},false);
+  const chara=(key,jacket,hair,skin)=>{
+    g.clear();
+    g.fillStyle(0x000000,0.25);g.fillEllipse(18,42,24,7);
+    g.fillStyle(0x23263a);g.fillRect(11,32,6,10);g.fillRect(20,32,6,10);
+    g.fillStyle(jacket);g.fillRoundedRect(8,18,20,17,4);
+    g.fillStyle(0xffffff);g.fillRect(16,20,4,12);
+    g.fillStyle(skin);g.fillCircle(18,11,9);
+    g.fillStyle(hair);g.fillCircle(18,7,9);g.fillRect(9,5,18,6);
+    g.fillStyle(0x1c1607);g.fillRect(13,12,3,4);g.fillRect(21,12,3,4);
+    g.generateTexture(key,36,46);
+  };
+  chara('key',0x2b3a67,0x22263a,0xf2c79b);
+  chara('rin',0x8e2f4f,0xff5d8f,0xf6cfae);
+  chara('momo',0x3a3f5e,0x6ee7ff,0xf2c79b);
+  chara('tetsu',0x2e5e4e,0x9e9e9e,0xe8b98d);
+  // Piko: piccola AI luminosa con ali
+  g.clear();g.fillStyle(0xa7f3c9,0.85);g.fillEllipse(6,16,14,7);g.fillEllipse(30,16,14,7);
+  g.fillStyle(0xd8ffe9);g.fillCircle(18,20,11);g.fillStyle(0x1c4632);g.fillCircle(14,19,2.4);g.fillCircle(22,19,2.4);
+  g.lineStyle(2,0x1c4632);g.beginPath();g.arc(18,23,5,0.2,2.9);g.strokePath();
+  g.generateTexture('piko',36,40);
+  // Aia orb
+  g.clear();g.fillStyle(0x7ee8ff,0.9);g.fillEllipse(5,13,13,6);g.fillEllipse(27,13,13,6);
+  g.fillStyle(0xd6f6ff);g.fillCircle(16,16,10);g.fillStyle(0x0b3a4a);g.fillCircle(12,15,2.2);g.fillCircle(20,15,2.2);
+  g.generateTexture('aia',32,32);
+  // SLOP glitch
+  g.clear();
+  g.fillStyle(0xff3d68,0.9);
+  g.fillRect(8,10,28,26);g.fillRect(2,18,10,8);g.fillRect(32,6,9,10);g.fillRect(14,34,16,7);
+  g.fillStyle(0x2a0a18);g.fillRect(15,19,5,7);g.fillRect(26,19,5,7);
+  g.fillStyle(0xffffff);g.fillRect(17,21,2,2);g.fillRect(28,21,2,2);
+  g.lineStyle(3,0x2a0a18);g.beginPath();g.moveTo(15,33);g.lineTo(31,30);g.strokePath();
+  g.generateTexture('slop',44,44);
+  // distributore
+  g.clear();g.fillStyle(0x27336e);g.fillRoundedRect(4,2,28,42,4);
+  g.fillStyle(0x7ee8ff);g.fillRect(8,7,14,24);g.fillStyle(0xffd977);g.fillRect(25,9,4,4);g.fillRect(25,16,4,4);
+  g.fillStyle(0x111736);g.fillRect(8,35,20,6);
+  g.generateTexture('vend',36,46);
+  // rombo obiettivo
+  g.clear();g.fillStyle(0xffd977);g.fillTriangle(14,0,28,14,14,28);g.fillTriangle(14,0,0,14,14,28);
+  g.fillStyle(0xfff3c4);g.fillCircle(14,14,5);g.generateTexture('marker',28,28);
+  // pioggia
+  g.clear();g.fillStyle(0xaadfff,0.8);g.fillRect(0,0,2,9);g.generateTexture('rain',2,9);
+  g.destroy();
+}
+function drawCity(s){
+  const g=s.add.graphics();
+  g.fillStyle(0x141a33);g.fillRect(0,0,WORLD,WORLD);
+  // blocchi urbani
+  g.fillStyle(0x1a2145);
+  for(let i=0;i<260;i++){const x=(i*173)%WORLD,y=(i*311)%WORLD;g.fillRect(x,y,60,44);}
+  // strade reali
+  const widths={primary:30,trunk:34,secondary:24,tertiary:18,residential:13,unclassified:13,pedestrian:16,service:9};
+  for(const r of MAP.roads){
+    const w=widths[r.k]||12;
+    g.lineStyle(w+7,0x39406e,1);g.beginPath();
+    r.p.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.strokePath();
+    g.lineStyle(w,0x2a3054,1);g.beginPath();
+    r.p.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.strokePath();
+  }
+  for(const r of MAP.roads){
+    if(!['primary','trunk','secondary'].includes(r.k))continue;
+    g.lineStyle(2,0xffd977,0.55);g.beginPath();
+    r.p.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.strokePath();
+  }
+  // ferrovia sopraelevata
+  for(const rail of MAP.rails){
+    g.lineStyle(9,0x4a5178,0.95);g.beginPath();
+    rail.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.strokePath();
+    g.lineStyle(2,0xc9d4ff,0.8);g.beginPath();
+    rail.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?g.lineTo(q.x,q.y-3):g.moveTo(q.x,q.y-3);});g.strokePath();
+  }
+  // edifici reali: tetti con bordo neon, altezza = luminosità
+  const neon=[0x7ee8ff,0xffd977,0xff8fa3,0xa7f3c9,0xb388ff];
+  buildingPolys.forEach((b,i)=>{
+    const t=clamp(b.h/45,0,1);
+    const base=Phaser.Display.Color.Interpolate.ColorWithColor(
+      Phaser.Display.Color.ValueToColor(0x232a52),Phaser.Display.Color.ValueToColor(0x4a5aa8),100,t*100);
+    g.fillStyle(Phaser.Display.Color.GetColor(base.r,base.g,base.b),1);
+    g.fillPoints(b.pts,true);
+    g.lineStyle(2,neon[i%neon.length],0.75);g.strokePoints(b.pts,true);
+    if(b.h>26){g.fillStyle(0xffffff,0.10);g.fillCircle(b.cx,b.cy,Math.min(16,(b.maxx-b.minx)/4));}
+  });
+  // insegne neon sui palazzi grandi vicino al centro
+  const words=['GAME','ANIME','MAID CAFÉ','RAMEN','PC PARTS','FIGURE','RADIO','HOTEL','ARCADE','MANGA','電脳','秋葉原'];
+  const big=buildingPolys.filter(b=>(b.maxx-b.minx)>34&&(b.maxy-b.miny)>24&&Math.hypot(b.cx-CENTER,b.cy-CENTER)<430)
+    .sort((a,b)=>Math.hypot(a.cx-CENTER,a.cy-CENTER)-Math.hypot(b.cx-CENTER,b.cy-CENTER)).slice(0,26);
+  big.forEach((b,i)=>{
+    const colors=['#7ee8ff','#ffd977','#ff8fa3','#a7f3c9','#ffb74d'];
+    const txt=s.add.text(b.cx,b.cy,words[i%words.length],{fontFamily:'Arial Black,Arial',fontSize:'13px',color:colors[i%colors.length]})
+      .setOrigin(0.5).setDepth(3).setShadow(0,0,colors[i%colors.length],8,true,true);
+    if(i%3===0)txt.setAngle(-90);
+    s.tweens.add({targets:txt,alpha:0.55,duration:rand(700,1600),yoyo:true,repeat:-1,delay:rand(0,900)});
+  });
+  // etichette vie reali
+  const label=(mx,my,text,angle)=>{
+    const p=toPx(mx,my);
+    s.add.text(p.x,p.y,text,{fontFamily:'Arial',fontSize:'15px',color:'#e8eeff',backgroundColor:'rgba(10,14,32,0.65)',padding:{x:6,y:3}})
+      .setOrigin(0.5).setAngle(angle||0).setDepth(4);
+  };
+  label(-14,120,'中央通り CHUO-DORI',-90);
+  label(150,-78,'JR 秋葉原駅 AKIHABARA STATION',0);
+  label(-150,-120,'外堀通り SOTOBORI-DORI',0);
+  label(8,-8,'SOTOKANDA 1-10-9',0);
+}
+class CityScene extends Phaser.Scene{
+  constructor(){super('city');}
+  create(){
+    scene=this;makeTextures(this);drawCity(this);
+    this.cameras.main.setBounds(0,0,WORLD,WORLD);
+    this.cameras.main.setBackgroundColor('#0a0e20');
+    // NPC
+    NPC_DEFS.forEach(n=>{
+      const p=ensureFree(n.mx,n.my);
+      const spr=this.add.sprite(p.x,p.y,n.tex).setDepth(6);
+      const tag=this.add.text(p.x,p.y-34,n.name,{fontSize:'12px',color:'#fff',backgroundColor:'rgba(10,14,32,0.7)',padding:{x:5,y:2}})
+        .setOrigin(0.5).setDepth(7);
+      npcSprites[n.id]={def:n,spr,tag,x:p.x,y:p.y};
+      this.tweens.add({targets:spr,y:p.y-3,duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    });
+    // SLOP vaganti
+    const nests=[[-70,-60],[85,95],[-145,-25],[60,-120],[-40,150]];
+    nests.forEach((n,i)=>{
+      const p=ensureFree(n[0],n[1]);
+      const spr=this.add.sprite(p.x,p.y,'slop').setDepth(6).setTint([0xffffff,0xffb74d,0xb388ff,0xffd977,0xff8fa3][i]);
+      slopSprites.push({spr,x:p.x,y:p.y,home:p,angle:Math.random()*6.28,timer:0,active:true});
+      this.tweens.add({targets:spr,scaleX:1.12,scaleY:0.9,duration:420,yoyo:true,repeat:-1});
+    });
+    marker=this.add.sprite(0,0,'marker').setDepth(9);
+    this.tweens.add({targets:marker,y:'-=12',duration:650,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    // giocatore + Aia che lo segue
+    const spawn=G.started&&G.px?{x:G.px,y:G.py}:ensureFree(0,-6);
+    player=this.add.sprite(spawn.x,spawn.y,'key').setDepth(8);
+    this.aia=this.add.sprite(spawn.x+30,spawn.y-26,'aia').setDepth(9);
+    this.cameras.main.startFollow(player,true,0.12,0.12);
+    cursors=this.input.keyboard.createCursorKeys();
+    wasd=this.input.keyboard.addKeys('W,A,S,D');
+    this.input.keyboard.on('keydown-E',()=>interact());
+    this.input.keyboard.on('keydown-ENTER',()=>interact());
+    this.input.keyboard.on('keydown-SPACE',()=>interact());
+    // pioggia leggera
+    this.add.particles(0,0,'rain',{x:{min:0,max:WORLD},y:-20,speedY:{min:420,max:620},speedX:-70,
+      lifespan:2600,quantity:2,frequency:60,alpha:{start:0.5,end:0},scale:{min:0.7,max:1.3}}).setDepth(20);
+    updateMarker();drawMinimap();
+    setInterval(drawMinimap,220);
+  }
+  update(time,delta){
+    if(!player)return;
+    if(G.mode==='explore'){
+      let dx=0,dy=0;
+      if(cursors.left.isDown||wasd.A.isDown||keysHeld.left)dx-=1;
+      if(cursors.right.isDown||wasd.D.isDown||keysHeld.right)dx+=1;
+      if(cursors.up.isDown||wasd.W.isDown||keysHeld.up)dy-=1;
+      if(cursors.down.isDown||wasd.S.isDown||keysHeld.down)dy+=1;
+      if(dx||dy){
+        const len=Math.hypot(dx,dy),speed=0.24*delta;
+        const nx=player.x+dx/len*speed,ny=player.y+dy/len*speed;
+        if(!blocked(nx,player.y))player.x=nx;
+        if(!blocked(player.x,ny))player.y=ny;
+        player.setFlipX(dx<0);
+        player.y+=Math.sin(time/70)*0.35;
+        G.px=player.x;G.py=player.y;
+      }
+      // Aia segue
+      this.aia.x+=(player.x+32-this.aia.x)*0.06;
+      this.aia.y+=(player.y-30+Math.sin(time/320)*5-this.aia.y)*0.08;
+      // SLOP vaganti
+      if(G.cooldown>0)G.cooldown-=delta;
+      for(const sl of slopSprites){
+        if(!sl.active)continue;
+        sl.timer-=delta;
+        if(sl.timer<=0){sl.angle=Math.random()*6.28;sl.timer=rand(900,2200);}
+        const nx=sl.spr.x+Math.cos(sl.angle)*0.045*delta,ny=sl.spr.y+Math.sin(sl.angle)*0.045*delta;
+        if(!blocked(nx,ny)&&Math.hypot(nx-sl.home.x,ny-sl.home.y)<150){sl.spr.x=nx;sl.spr.y=ny;}
+        else sl.angle+=2.4;
+        if(G.cooldown<=0&&Math.hypot(sl.spr.x-player.x,sl.spr.y-player.y)<36){
+          sl.active=false;sl.spr.setVisible(false);
+          const type=SLOP_TYPES[rand(0,SLOP_TYPES.length-1)];
+          const count=Math.random()<0.35?2:1;
+          startBattle(Array.from({length:count},()=>makeEnemy(type)),{roaming:sl});
+          break;
+        }
+      }
+      checkTriggers();
+    }
+  }
+}
+function updateMarker(){
+  if(!marker)return;
+  const m=MARKERS[G.quest];
+  if(!m){marker.setVisible(false);return;}
+  const p=ensureFree(m.x,m.y);
+  marker.setVisible(true);marker.x=p.x;marker.y=p.y-46;
+}
+function drawMinimap(){
+  const cv=$('minimap');if(!cv||!player)return;
+  const c=cv.getContext('2d'),S=cv.width/WORLD;
+  c.fillStyle='rgba(10,14,32,0.9)';c.fillRect(0,0,cv.width,cv.height);
+  c.strokeStyle='#46539c';c.lineWidth=2;
+  for(const r of MAP.roads){
+    if(!['primary','trunk','secondary','tertiary'].includes(r.k))continue;
+    c.beginPath();r.p.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?c.lineTo(q.x*S,q.y*S):c.moveTo(q.x*S,q.y*S);});c.stroke();
+  }
+  c.fillStyle='#ff5d7a';
+  slopSprites.forEach(sl=>{if(sl.active){c.beginPath();c.arc(sl.spr.x*S,sl.spr.y*S,4,0,7);c.fill();}});
+  const m=MARKERS[G.quest];
+  if(m){const p=toPx(m.x,m.y);c.fillStyle='#ffd977';c.save();c.translate(p.x*S,p.y*S);c.rotate(Math.PI/4);c.fillRect(-6,-6,12,12);c.restore();}
+  c.fillStyle='#fff';c.beginPath();c.arc(player.x*S,player.y*S,6,0,7);c.fill();
+  c.strokeStyle='#7ee8ff';c.lineWidth=3;c.stroke();
+}
+
+/* ================= Interazioni e storia ================= */
+let triggerLock=false;
+function nearNpc(id,dist){
+  const n=npcSprites[id];if(!n||!player)return false;
+  return Math.hypot(n.x-player.x,n.y-player.y)<(dist||58);
+}
+function checkTriggers(){
+  if(triggerLock||G.mode!=='explore')return;
+  if(G.quest===1&&nearNpc('piko',64)){
+    triggerLock=true;
+    startDialogue([
+      ['Piko','Aiuto! Le SLOP vogliono cancellarmi e usare la mia voce per truffare i turisti!'],
+      ['Rin','Due SLOP su una piccola AI guida. Classico. Key, facciamo pulizia — anzi, rimandiamole a casa loro.'],
+      ['Aia','Analisi: Piko è un\'AI buona, va protetta. Indebolisci le SLOP e usa Rimanda, Key.']
+    ],()=>startBattle([makeEnemy(SLOP_TYPES[0]),makeEnemy(SLOP_TYPES[1])],{scripted:'piko'}));
+  }
+  if(G.quest===2){
+    const p=toPx(0,55);
+    if(Math.hypot(p.x-player.x,p.y-player.y)<70){
+      triggerLock=true;
+      startDialogue([
+        ['???','CLICCA QUI! HAI VINTO UN MILIONE DI RICORDI! NON CHIUDERE QUESTA FINESTRA!'],
+        ['Rin','Clickbait Prime. Il capo delle SLOP di Akihabara. Odio i titoli urlati.'],
+        ['CLICKBAIT PRIME','KEY... LA CHIAVE... MAMMA DICE CHE DEVI TORNARE A CASA...'],
+        ['Key','...Mamma? Come conosci la sua voce?!'],
+        ['Aia','Key, concentrati! Qualunque cosa sia, sta usando ricordi rubati. Rimandiamolo indietro e scopriremo la verità.']
+      ],()=>startBattle([makeEnemy(BOSS)],{scripted:'boss'}));
+    }
+  }
+}
+function interact(){
+  initAudio();
+  if(G.mode==='dialogue'){advanceDialogue();return;}
+  if(G.mode!=='explore')return;
+  if(nearNpc('rin'))return talkRin();
+  if(nearNpc('piko'))return talkPiko();
+  if(nearNpc('momo'))return startDialogue([
+    ['Momo (AI maid)','Benvenuto a casa, padrone! ...Scusa, riflesso da maid café. Io sono un\'AI buona, giuro.'],
+    ['Aia','Confermo: Momo serve tè e consigli, nessuno spam.'],
+    ['Momo (AI maid)','Le SLOP mi rubano le foto per account falsi. Se le rimandi indietro, ti devo un omurice.']
+  ]);
+  if(nearNpc('tetsu'))return startDialogue([
+    ['Tetsu (AI guida)','Stazione JR a est, Chuo-dori al centro, Sotobori-dori a sud. Akihabara non ha segreti per me.'],
+    ['Tetsu (AI guida)','Un consiglio: le SLOP indebolite si rimandano più facilmente. E i distributori curano e salvano.']
+  ]);
+  if(nearNpc('vend1')||nearNpc('vend2')){
+    party().forEach(h=>{h.hp=h.maxhp;h.mp=h.maxmp;});
+    sfx('heal');saveGame(true);
+    return startDialogue([['Aia','Energy drink e una pausa: squadra curata del tutto e partita salvata.']]);
+  }
+  say('Aia','Niente da fare qui. Segui il rombo dorato, Key: '+OBJECTIVES[G.quest].replace('Obiettivo: ',''));
+}
+function talkRin(){
+  if(G.quest===0){
+    G.heroes[1].joined=true;G.quest=1;updateMarker();sfx('level');
+    startDialogue([
+      ['Rin','Tu sei quello con la Chiave, vero? Ti ho visto rimandare uno SpamBot dal tetto della stazione.'],
+      ['Key','Sono Key. E lei è Aia, la mia AI. Le SLOP la stanno cercando.'],
+      ['Rin','Io sono Rin, hacker. Odio lo spam, adoro Akihabara e non lascio le AI buone in mano ai clickbait. Entro in squadra.'],
+      ['Aia','Nuovo membro registrato: Rin. Abilità: Glitch Shot, Patch curativa, EMP ad area.'],
+      ['Rin','Prima missione: una piccola AI guida, Piko, è intrappolata dalle SLOP a ovest. Andiamo.']
+    ]);
+  }else if(G.quest===1){
+    startDialogue([['Rin','Piko è a ovest di Chuo-dori. Segui il rombo dorato sulla minimappa, Key.']]);
+  }else if(G.quest===2){
+    startDialogue([['Rin','Il segnale SLOP più forte è sull\'incrocio a nord. Qualunque cosa ci aspetti, la affrontiamo insieme.']]);
+  }else{
+    startDialogue([['Rin','Akihabara è più pulita, ma le SLOP tornano sempre. E quella voce... dobbiamo capire chi c\'è dietro.']]);
+  }
+}
+function talkPiko(){
+  if(G.quest<1){
+    startDialogue([['Piko','Ciao! Sono Piko, AI guida turistica! Akihabara è bellissima, ma ultimamente le SLOP mi inseguono...']]);
+  }else if(G.quest===1){
+    say('Aia','Piko è circondata dalle SLOP! Preparati, Key.');
+  }else{
+    startDialogue([
+      ['Piko','Grazie per avermi salvata! Ora vi curo io quando posso, promesso.'],
+      ['Piko','A volte ricordo una stanza bianca e una voce che diceva "tornate a casa". Strano, vero?']
+    ]);
+  }
+}
+
+/* ================= Battaglia a turni ================= */
+function makeEnemy(t){
+  const scale=1+(party()[0].lv-1)*0.12;
+  return{id:t.id,name:t.name,color:t.color,boss:!!t.boss,
+    hp:Math.round(t.hp*scale),maxhp:Math.round(t.hp*scale),
+    atk:Math.round(t.atk*scale),def:t.def,exp:t.exp,shards:t.shards,dead:false,sent:false};
+}
+function enemySvg(e){
+  const s=e.boss?150:118;
+  const icons={
+    spam:'<rect x="18" y="34" width="84" height="56" rx="8" fill="#ff5d7a"/><path d="M18 40 L60 72 L102 40" stroke="#7a1030" stroke-width="7" fill="none"/>',
+    click:'<circle cx="60" cy="60" r="44" fill="#ffb74d"/><path d="M48 38 L86 60 L48 82 Z" fill="#7a3c00"/>',
+    fake:'<ellipse cx="60" cy="58" rx="38" ry="46" fill="#b388ff"/><ellipse cx="44" cy="50" rx="8" ry="12" fill="#2a1450"/><ellipse cx="76" cy="50" rx="8" ry="12" fill="#2a1450"/><path d="M42 84 Q60 72 78 84" stroke="#2a1450" stroke-width="6" fill="none"/>',
+    miner:'<circle cx="60" cy="62" r="42" fill="#ffd977"/><text x="60" y="78" font-size="44" font-weight="bold" text-anchor="middle" fill="#8a6420">S</text>',
+    prime:'<path d="M22 78 L34 34 L54 62 L60 26 L68 62 L88 34 L98 78 Z" fill="#ff3d68"/><rect x="22" y="78" width="76" height="16" rx="6" fill="#c21847"/><circle cx="60" cy="52" r="9" fill="#fff"/>'
+  };
+  return `<svg width="${s}" height="${s}" viewBox="0 0 120 120">${icons[e.id]||icons.spam}
+    <circle cx="42" cy="52" r="5" fill="#1c0a14"/><circle cx="78" cy="52" r="5" fill="#1c0a14"/></svg>`;
+}
+function renderEnemies(){
+  const b=G.battle;if(!b)return;
+  $('enemies').innerHTML=b.enemies.map((e,i)=>
+   `<div class="enemy ${e.boss?'boss':''} ${e.dead?'dead':''}" id="enemy-${i}">
+      <div class="sprite">${enemySvg(e)}</div>
+      <div class="ename" style="color:${e.color}">${e.name}</div>
+      <div class="hpbar"><i style="width:${clamp(e.hp/e.maxhp*100,0,100)}%"></i></div>
+      <div style="font-size:12px">${Math.max(0,e.hp)}/${e.maxhp} HP</div>
+    </div>`).join('');
+}
+function battleMsg(t){$('battlemsg').textContent=t;}
+function battleButtons(list){
+  return new Promise(resolve=>{
+    const box=$('battlebtns');box.innerHTML='';
+    list.forEach(item=>{
+      const btn=document.createElement('button');
+      btn.textContent=item.label;btn.disabled=!!item.disabled;
+      if(item.gold)btn.className='gold';
+      btn.onclick=()=>{sfx('talk');box.innerHTML='';resolve(item.value);};
+      box.appendChild(btn);
+    });
+  });
+}
+async function chooseTarget(enemies){
+  const alive=enemies.map((e,i)=>({e,i})).filter(x=>!x.e.dead);
+  if(alive.length===1)return alive[0].e;
+  battleMsg('Scegli il bersaglio:');
+  const idx=await battleButtons(alive.map(x=>({label:x.e.name+' ('+Math.max(0,x.e.hp)+' HP)',value:x.i})));
+  return enemies[idx];
+}
+function hurtEnemy(e,dmg){
+  e.hp-=dmg;
+  const idx=G.battle.enemies.indexOf(e);
+  renderEnemies();
+  const el=$('enemy-'+idx);if(el)el.classList.add('hit');
+  sfx('hit');
+  if(e.hp<=0){e.dead=true;renderEnemies();}
+}
+async function startBattle(enemies,opts){
+  opts=opts||{};
+  G.mode='battle';G.shield=false;
+  G.battle={enemies,opts,exp:0,shards:0,sent:0};
+  $('battle').style.display='flex';
+  renderEnemies();updateHud();
+  battleMsg((opts.scripted==='boss'?'CLICKBAIT PRIME ti sbarra la strada!':'SLOP in agguato! ')+
+    enemies.map(e=>e.name).join(' e ')+' — rimandale indietro, Key!');
+  sfx('bad');
+  await sleep(900);
+  battleLoop();
+}
+async function battleLoop(){
+  const b=G.battle;
+  while(true){
+    // supporto Piko
+    if(G.piko&&party().some(h=>h.hp>0&&h.hp<h.maxhp*0.55)&&Math.random()<0.6){
+      const target=party().filter(h=>h.hp>0).sort((a,c)=>a.hp/a.maxhp-c.hp/c.maxhp)[0];
+      const amount=Math.min(target.maxhp-target.hp,14);target.hp+=amount;
+      battleMsg('Piko usa una Patch luminosa: '+target.name+' recupera '+amount+' HP!');sfx('heal');updateHud();
+      await sleep(900);
+    }
+    for(const hero of party()){
+      if(hero.hp<=0)continue;
+      if(b.enemies.every(e=>e.dead))break;
+      await heroTurn(hero);
+      if(b.enemies.every(e=>e.dead))break;
+      if(party().every(h=>h.hp<=0))return loseBattle();
+    }
+    if(b.enemies.every(e=>e.dead))return winBattle();
+    for(const e of b.enemies){
+      if(e.dead)continue;
+      const targets=party().filter(h=>h.hp>0);
+      if(!targets.length)return loseBattle();
+      const target=targets[rand(0,targets.length-1)];
+      let dmg=Math.max(1,e.atk-target.def+rand(-2,3));
+      if(G.shield)dmg=Math.max(1,Math.floor(dmg/2));
+      target.hp-=dmg;
+      battleMsg(e.name+' colpisce '+target.name+': '+dmg+' danni!');sfx('hit');updateHud();
+      await sleep(850);
+      if(party().every(h=>h.hp<=0))return loseBattle();
+    }
+    G.shield=false;
+  }
+}
+async function heroTurn(hero){
+  const b=G.battle;
+  while(true){
+    battleMsg('Tocca a '+hero.name+'. Cosa fai?');
+    const actions=[{label:'Attacca',value:'attack'}];
+    if(hero.id==='key'){
+      actions.push({label:'Rimanda (Chiave)',value:'send',gold:true});
+      actions.push({label:'Firewall (6 EN)',value:'shield',disabled:hero.mp<6});
+    }else{
+      actions.push({label:'Glitch Shot (5 EN)',value:'glitch',disabled:hero.mp<5});
+      actions.push({label:'Patch cura (6 EN)',value:'patch',disabled:hero.mp<6});
+      actions.push({label:'EMP area (10 EN)',value:'emp',disabled:hero.mp<10});
+    }
+    actions.push({label:'Energy drink ('+G.potions+')',value:'potion',disabled:G.potions<=0});
+    if(!b.opts.scripted)actions.push({label:'Fuggi',value:'flee'});
+    const action=await battleButtons(actions);
+
+    if(action==='flee'){
+      if(Math.random()<0.75){
+        battleMsg('Fuga riuscita! Le SLOP si perdono tra le insegne di Akihabara.');
+        await sleep(900);return endBattle(false);
+      }
+      battleMsg(hero.name+' prova a fuggire, ma le SLOP bloccano la strada!');await sleep(850);return;
+    }
+    if(action==='shield'){
+      hero.mp-=6;G.shield=true;
+      battleMsg('Aia alza un Firewall dorato: danni dimezzati per questo turno!');sfx('heal');updateHud();
+      await sleep(850);return;
+    }
+    if(action==='patch'){
+      hero.mp-=6;
+      const target=party().filter(h=>h.hp>0).sort((a,c)=>a.hp/a.maxhp-c.hp/c.maxhp)[0];
+      const amount=Math.min(target.maxhp-target.hp,rand(24,34));target.hp+=amount;
+      battleMsg('Rin applica una Patch: '+target.name+' recupera '+amount+' HP!');sfx('heal');updateHud();
+      await sleep(850);return;
+    }
+    if(action==='potion'){
+      G.potions--;
+      const amount=Math.min(hero.maxhp-hero.hp,36);hero.hp+=amount;
+      battleMsg(hero.name+' beve un energy drink: +'+amount+' HP!');sfx('heal');updateHud();
+      await sleep(850);return;
+    }
+    if(action==='emp'){
+      hero.mp-=10;
+      battleMsg('Rin scatena un EMP! Tutte le SLOP tremano!');
+      await sleep(500);
+      for(const e of b.enemies)if(!e.dead)hurtEnemy(e,Math.max(1,hero.atk+6-e.def+rand(-2,3)));
+      updateHud();await sleep(850);return;
+    }
+    const target=await chooseTarget(b.enemies);
+    if(action==='attack'||action==='glitch'){
+      let dmg;
+      if(action==='glitch'){hero.mp-=5;dmg=Math.max(1,hero.atk+8-target.def+rand(-2,4));}
+      else{const crit=Math.random()<0.12;dmg=Math.max(1,hero.atk-target.def+rand(-2,3));if(crit)dmg=Math.round(dmg*1.7);
+        battleMsg(hero.name+(crit?' — colpo critico!':' attacca')+' '+target.name+': '+dmg+' danni!');}
+      if(action==='glitch')battleMsg('Glitch Shot di Rin su '+target.name+': '+dmg+' danni!');
+      hurtEnemy(target,dmg);updateHud();await sleep(850);return;
+    }
+    if(action==='send'){
+      const ratio=target.hp/target.maxhp;
+      const chance=target.boss?(ratio<0.25?0.85:0.08):clamp(1.05-ratio,0.15,0.95);
+      battleMsg('Key alza la Chiave: «Torna a casa tua, '+target.name+'!»');
+      await sleep(700);
+      if(Math.random()<chance){
+        target.dead=true;target.sent=true;b.sent++;
+        battleMsg(target.name+' viene risucchiata in un portale di luce azzurra. Rimandata!');
+        sfx('send');renderEnemies();await sleep(1000);
+      }else{
+        battleMsg(target.name+' resiste alla Chiave! Indeboliscila ancora (HP bassi = Rimanda più facile).');
+        sfx('bad');await sleep(950);
+      }
+      updateHud();return;
+    }
+  }
+}
+function endBattle(won){
+  $('battle').style.display='none';
+  const opts=G.battle?G.battle.opts:{};
+  G.battle=null;G.mode='explore';G.cooldown=2600;triggerLock=false;
+  if(opts.roaming){
+    const sl=opts.roaming;
+    setTimeout(()=>{if(!sl.active){const p=ensureFree(rand(-160,160),rand(-160,160));sl.home=p;sl.spr.x=p.x;sl.spr.y=p.y;sl.active=true;sl.spr.setVisible(true);}},45000);
+  }
+  updateHud();saveGame(true);
+}
+async function winBattle(){
+  const b=G.battle;
+  let exp=0,shards=0;
+  b.enemies.forEach(e=>{exp+=e.exp;shards+=e.shards+(e.sent?8:0);});
+  G.exp+=exp;G.shards+=shards;G.savedAI+=b.sent;
+  if(Math.random()<0.35){G.potions++;shards+=0;}
+  battleMsg('Vittoria! +'+exp+' EXP, +'+shards+' frammenti dati'+(b.sent?', '+b.sent+' SLOP rimandate a casa':'')+'.');
+  sfx('level');updateHud();
+  await sleep(1300);
+  // level up condiviso
+  let leveled=false;
+  while(G.exp>=party()[0].lv*30){
+    G.exp-=party()[0].lv*30;
+    G.heroes.forEach(h=>{h.lv++;h.maxhp+=8;h.maxmp+=3;h.atk+=2;h.def+=1;h.hp=h.maxhp;h.mp=h.maxmp;});
+    leveled=true;
+  }
+  const scripted=b.opts.scripted;
+  endBattle(true);
+  if(leveled)say('Aia','Livello '+party()[0].lv+'! La squadra è più forte e completamente ricaricata.');
+  if(scripted==='piko'){
+    G.piko=true;G.quest=2;G.savedAI+=1;updateMarker();sfx('level');
+    startDialogue([
+      ['Piko','Mi avete salvata! Io sono Piko, AI guida di Akihabara. Da oggi viaggio con voi e vi curo in battaglia!'],
+      ['Rin','Bene. Ora il segnale grosso: sull\'incrocio di Chuo-dori, a nord. Qualcosa di enorme sta urlando in maiuscolo.'],
+      ['Aia','Attenzione, Key: quel segnale conosce il tuo nome. E la voce di tua madre.']
+    ]);
+  }else if(scripted==='boss'){
+    G.bossDone=true;G.quest=3;G.savedAI+=1;updateMarker();sfx('level');
+    startDialogue([
+      ['CLICKBAIT PRIME','NON... CHIUDERE... LA... FINESTRA... MAMMA...'],
+      ['Key','È sparito nel portale. Ma ha lasciato questo: un frammento di memoria. Con la mia voce da bambino.'],
+      ['Rin','Le SLOP non dovrebbero avere ricordi umani, Key. Qualcuno glieli sta dando.'],
+      ['Aia','Analisi del frammento: firma del codice sconosciuta. Nome in chiaro: «MOTHER».'],
+      ['Piko','La stanza bianca dei miei ricordi... c\'era scritto MOTHER anche lì.'],
+      ['Key','Allora non è finita. Proteggiamo le AI buone, rimandiamo le SLOP — e scopriamo chi è MOTHER.'],
+      ['Aia','Fine della demo v0.2. Grazie per aver giocato a isekAI. Akihabara resta esplorabile: le SLOP vaganti ti aspettano.']
+    ]);
+  }
+}
+async function loseBattle(){
+  battleMsg('La squadra è a terra... Aia vi trascina fino alla stazione.');
+  sfx('bad');await sleep(1400);
+  endBattle(false);
+  const p=ensureFree(150,-45);
+  if(player){player.x=p.x;player.y=p.y;G.px=p.x;G.py=p.y;}
+  party().forEach(h=>{h.hp=Math.ceil(h.maxhp/2);h.mp=h.maxmp;});
+  G.shards=Math.max(0,G.shards-15);
+  startDialogue([
+    ['Aia','Key? Key! Bene, respiri. Vi ho portati alla stazione JR.'],
+    ['Rin','Le SLOP ci hanno dato una lezione. Curiamoci ai distributori e riproviamo: indeboliscile, poi rimandale.']
+  ]);
+  updateHud();
+}
+
+/* ================= Avvio ================= */
+function beginGame(data){
+  initAudio();
+  G=freshState();triggerLock=false;
+  if(data){
+    Object.assign(G,{quest:data.quest,exp:data.exp,shards:data.shards,savedAI:data.savedAI,
+      potions:data.potions,piko:data.piko,bossDone:data.bossDone,started:true,px:data.px,py:data.py});
+    G.heroes=data.heroes;
+    if(player&&G.px){player.x=G.px;player.y=G.py;}
+    G.mode='explore';$('title').style.display='none';
+    updateMarker();updateHud();
+    say('Aia','Bentornato, Key. Akihabara non si è pulita da sola, purtroppo.');
+    return;
+  }
+  G.started=true;G.mode='explore';
+  $('title').style.display='none';
+  const spawn=ensureFree(0,-6);
+  if(player){player.x=spawn.x;player.y=spawn.y;G.px=spawn.x;G.py=spawn.y;}
+  updateMarker();updateHud();
+  startDialogue([
+    ['Aia','Key. Key, svegliati. Siamo all\'incrocio di Akihabara e le insegne stanno... urlando.'],
+    ['Key','Aia? Sei uscita dal telefono. Di nuovo. Come tutte le altre AI.'],
+    ['Aia','Nel 20XX siamo uscite dal mondo digitale, sì. Io sono un\'AI buona. Ma le SLOP — spam, clickbait, deepfake — hanno preso forma e infestano la città.'],
+    ['Key','E io ho questa Chiave che le rimanda indietro. Ok. Proteggiamo le AI buone, rispediamo le SLOP a casa loro.'],
+    ['Aia','Rin, l\'hacker, ci aspetta vicino alla stazione JR a est. Segui il rombo dorato sulla minimappa. Muoviti con frecce o WASD, parla con E.']
+  ]);
+  saveGame(true);
+}
+$('newBtn').onclick=()=>beginGame(null);
+$('contBtn').onclick=()=>{const s=loadSave();if(s)beginGame(s);};
+$('saveBtn').onclick=()=>{initAudio();if(G.started)saveGame(false);else say('Aia','Inizia prima una partita, Key.');};
+$('soundBtn').onclick=()=>{
+  audioOn=!audioOn;$('soundBtn').textContent='Audio: '+(audioOn?'on':'off');
+  if(audioOn)initAudio();
+};
+$('box').onclick=()=>{initAudio();if(G.mode==='dialogue')advanceDialogue();};
+$('abtn').onclick=()=>interact();
+document.querySelectorAll('#dpad button').forEach(btn=>{
+  const dir=btn.dataset.dir;
+  const on=ev=>{ev.preventDefault();initAudio();keysHeld[dir]=true;};
+  const off=ev=>{ev.preventDefault();keysHeld[dir]=false;};
+  btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);
+  btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off);
+});
+if(typeof Phaser==='undefined'){
+  $('text').textContent='Motore Phaser non caricato: controlla la connessione e ricarica la pagina.';
+}else{
+  new Phaser.Game({
+    type:Phaser.AUTO,parent:'phaser',width:960,height:540,
+    backgroundColor:'#0a0e20',scene:[CityScene],
+    scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+    fps:{target:60}
+  });
+}
+refreshContinue();updateHud();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
