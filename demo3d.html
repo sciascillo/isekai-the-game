@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>isekAI — Demo 3D Akihabara | AiSlop Studios</title>
+<meta name="description" content="Demo 3D di isekAI: esplora Akihabara modellata su dati OpenStreetMap reali, con Key, Aia e le SLOP da rimandare nel mondo digitale.">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;overflow:hidden;background:#070a18;color:#eef1ff;font-family:'Segoe UI',system-ui,sans-serif}
+  #scene{position:fixed;inset:0}
+  canvas{display:block}
+  #hud{position:fixed;top:12px;left:12px;z-index:10;background:rgba(7,10,24,.72);border:1px solid #46539c;border-radius:12px;padding:10px 14px;max-width:min(420px,86vw);backdrop-filter:blur(6px)}
+  #hud img{height:38px;display:block}
+  #objective{color:#ffd977;font-size:14px;margin-top:4px;line-height:1.45}
+  #stats{font-size:13px;color:#c9d4ff;margin-top:3px}
+  #dialogue{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:10;width:min(680px,92vw);background:rgba(10,14,36,.88);border:2px solid #6f7fd0;border-radius:14px;padding:12px 16px;line-height:1.5;backdrop-filter:blur(6px)}
+  #who{color:#7ee8ff;font-weight:800}
+  #prompt{position:fixed;left:50%;transform:translateX(-50%);bottom:128px;z-index:10;background:rgba(60,40,0,.85);border:2px solid #ffd977;color:#ffe9a8;border-radius:999px;padding:8px 18px;font-weight:700;display:none}
+  #start{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:linear-gradient(180deg,rgba(7,10,24,.18),rgba(7,10,24,.9) 82%),url('assets/keyart.jpg') center/cover}
+  #start img{width:min(540px,88vw);filter:drop-shadow(0 6px 22px rgba(0,0,0,.85))}
+  #start p{max-width:560px;line-height:1.55;text-shadow:0 2px 10px #000}
+  .bigbtn{display:block;width:min(320px,88vw);margin:7px auto;padding:14px 18px;font-size:17px;font-weight:800;font-family:inherit;color:#1c1607;background:linear-gradient(#ffe29a,#e8b84b);border:2px solid #fff0bd;border-radius:10px;cursor:pointer;box-shadow:0 4px 0 #8a6420}
+  .bigbtn.secondary{background:linear-gradient(#bdefff,#4db8e8);border-color:#dff6ff;box-shadow:0 4px 0 #256b8a;color:#06222f;text-decoration:none}
+  #touch{position:fixed;inset:auto 0 0 0;z-index:12;display:none;justify-content:space-between;align-items:flex-end;padding:0 16px 96px;pointer-events:none}
+  #joy{width:118px;height:118px;border-radius:50%;border:2px solid rgba(126,232,255,.7);background:rgba(10,14,36,.45);position:relative;pointer-events:auto;touch-action:none}
+  #stick{width:50px;height:50px;border-radius:50%;background:rgba(126,232,255,.75);position:absolute;left:34px;top:34px}
+  .tbtns{display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+  .tbtns button{width:74px;height:74px;border-radius:50%;border:2px solid #fff0bd;background:linear-gradient(#ffe29a,#e8b84b);color:#1c1607;font-weight:800;font-size:15px;touch-action:none}
+  .tbtns button.small{width:60px;height:60px;background:linear-gradient(#bdefff,#4db8e8);border-color:#dff6ff}
+  @media(pointer:coarse){#touch{display:flex}#dialogue{bottom:12px}}
+  #loading{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#070a18;color:#7ee8ff;font-size:18px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/tone@15.0.4/build/Tone.js"></script>
+<script src="assets/map-data.js"></script>
+</head>
+<body>
+<div id="loading">Caricamento Akihabara 3D…</div>
+<div id="scene"></div>
+<div id="hud">
+  <img src="assets/logo.png" alt="isekAI">
+  <div id="objective">Obiettivo: rimanda le 3 SLOP di Akihabara nel mondo digitale.</div>
+  <div id="stats">SLOP rimandate: 0/3 · HP Key: 5/5</div>
+</div>
+<div id="prompt">Premi E — Rimanda la SLOP!</div>
+<div id="dialogue"><div id="who">Aia</div><div id="text">Key, siamo dentro il concept. Akihabara vera, in 3D.</div></div>
+<div id="touch">
+  <div id="joy"><div id="stick"></div></div>
+  <div class="tbtns"><button id="btnJump" class="small">Salta</button><button id="btnAttack">RIMANDA</button></div>
+</div>
+<div id="start">
+  <img src="assets/logo.png" alt="isekAI">
+  <p><b>Demo 3D — Akihabara, 20XX.</b><br>Esplora l'incrocio reale modellato dai dati OpenStreetMap: palazzi veri, ferrovia sopraelevata, pioggia e neon. Guida Key con Aia al fianco e rimanda le 3 SLOP nel mondo digitale.<br>
+  <span style="font-size:13px;color:#c9d4ff">WASD / frecce: muoviti · Mouse trascinato: camera · Shift: corri · Spazio: salta · E: Rimanda</span></p>
+  <button class="bigbtn" id="startBtn">▶ Entra ad Akihabara</button>
+  <a class="bigbtn secondary" href="index.html">Torna al JRPG 2D</a>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const MAP=window.AKIHABARA_MAP||{buildings:[],roads:[],rails:[]};
+// coordinate: metri OSM (x=est, y=nord) -> Three (x=est, z=-nord)
+const V3=(mx,my,h=0)=>new THREE.Vector3(mx,h,-my);
+
+/* ---------- renderer / scena ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('scene').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x1a1f45,0.0038);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,900);
+
+// cielo crepuscolare dal concept
+{
+  const c=document.createElement('canvas');c.width=16;c.height=256;
+  const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#141a4d');gr.addColorStop(0.45,'#3a2a6e');gr.addColorStop(0.72,'#b85a7a');gr.addColorStop(0.9,'#ffb26b');gr.addColorStop(1,'#2a2148');
+  g.fillStyle=gr;g.fillRect(0,0,16,256);
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(760,24,16),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,fog:false}));
+  scene.add(sky);
+}
+scene.add(new THREE.HemisphereLight(0x8fb8ff,0x2a1f3d,0.95));
+const sun=new THREE.DirectionalLight(0xffb26b,1.5);
+sun.position.set(-120,150,-180);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;
+scene.add(sun);
+const neonLight=new THREE.PointLight(0x7ee8ff,900,150,1.9);neonLight.position.set(0,16,0);scene.add(neonLight);
+const goldLight=new THREE.PointLight(0xffc95e,650,120,1.9);goldLight.position.set(-34,12,26);scene.add(goldLight);
+
+/* ---------- terreno bagnato, strade reali, strisce ---------- */
+{
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(300,48),
+    new THREE.MeshStandardMaterial({color:0x141830,roughness:0.32,metalness:0.65}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+}
+function ribbon(points,width,y,color,opacity=1){
+  const pos=[],idx=[];
+  points.forEach((p,i)=>{
+    const q=points[Math.min(i+1,points.length-1)],r=points[Math.max(i-1,0)];
+    let dx=q[0]-r[0],dy=q[1]-r[1];const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+    const nx=-dy*width/2,ny=dx*width/2;
+    pos.push(p[0]+nx,y,-(p[1]+ny),p[0]-nx,y,-(p[1]-ny));
+    if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  });
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:0.4,metalness:0.5,transparent:opacity<1,opacity}));
+  mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
+const roadW={primary:15,trunk:17,secondary:12,tertiary:9,residential:6.5,unclassified:6.5,pedestrian:8,service:4.5};
+for(const r of MAP.roads)ribbon(r.p,(roadW[r.k]||6)+2.4,0.02,0x232a4e);
+for(const r of MAP.roads)ribbon(r.p,roadW[r.k]||6,0.05,0x1a1f3d);
+// strisce pedonali dell'incrocio (come nel concept)
+{
+  const mat=new THREE.MeshStandardMaterial({color:0xdfe6ff,roughness:0.5,emissive:0x222a44});
+  for(let i=-3;i<=3;i++){
+    const s1=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.06,7),mat);
+    s1.position.set(i*3.4,0.08,10);scene.add(s1);
+    const s2=new THREE.Mesh(new THREE.BoxGeometry(7,0.06,2.2),mat);
+    s2.position.set(13,0.08,i*3.4);scene.add(s2);
+  }
+}
+
+/* ---------- edifici reali estrusi ---------- */
+const buildingPolys=[];
+{
+  const mats=[0x2a3260,0x333d75,0x27305c,0x3b467f,0x2e3868].map(c=>
+    new THREE.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.35,emissive:0x0a0f2a}));
+  MAP.buildings.forEach((b,i)=>{
+    if(b.p.length<3)return;
+    const shape=new THREE.Shape();
+    b.p.forEach((p,j)=>j?shape.lineTo(p[0],p[1]):shape.moveTo(p[0],p[1]));
+    const h=clamp(b.h||12,4,64);
+    const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});
+    geo.rotateX(-Math.PI/2);
+    const mesh=new THREE.Mesh(geo,mats[i%mats.length]);
+    mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+    const cx=b.p.reduce((a,p)=>a+p[0],0)/b.p.length,cy=b.p.reduce((a,p)=>a+p[1],0)/b.p.length;
+    buildingPolys.push({pts:b.p,cx,cy,h,
+      minx:Math.min(...b.p.map(p=>p[0])),maxx:Math.max(...b.p.map(p=>p[0])),
+      miny:Math.min(...b.p.map(p=>p[1])),maxy:Math.max(...b.p.map(p=>p[1]))});
+    // bordo neon sul tetto per i palazzi alti vicino al centro
+    if(h>20&&Math.hypot(cx,cy)<170){
+      const pts=b.p.map(p=>V3(p[0],p[1],h+0.15));
+      const line=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({color:[0x7ee8ff,0xffd977,0xff8fa3][i%3],transparent:true,opacity:0.85}));
+      scene.add(line);
+    }
+  });
+  // finestre luminose
+  const winGeo=new THREE.PlaneGeometry(1.15,1.5);
+  const winMat=new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:0.92,side:THREE.DoubleSide});
+  const wins=new THREE.InstancedMesh(winGeo,winMat,900);
+  const dummy=new THREE.Object3D();let wi=0;
+  const near=buildingPolys.filter(b=>Math.hypot(b.cx,b.cy)<190);
+  while(wi<900&&near.length){
+    const b=near[Math.floor(Math.random()*near.length)];
+    const ang=Math.atan2(-b.cy,-b.cx)+rand(-0.7,0.7);
+    const rx=(b.maxx-b.minx)/2+0.25,ry=(b.maxy-b.miny)/2+0.25;
+    const x=b.cx+Math.cos(ang)*rx,y=b.cy+Math.sin(ang)*ry;
+    dummy.position.copy(V3(x,y,rand(2.5,Math.max(3.5,b.h-1.5))));
+    dummy.lookAt(0,dummy.position.y,0);
+    dummy.updateMatrix();wins.setMatrixAt(wi++,dummy.matrix);
+  }
+  wins.count=wi;scene.add(wins);
+}
+function blocked(mx,my){
+  if(Math.hypot(mx,my)>255)return true;
+  for(const b of buildingPolys){
+    if(mx<b.minx-0.7||mx>b.maxx+0.7||my<b.miny-0.7||my>b.maxy+0.7)continue;
+    let inside=false;const pts=b.pts;
+    for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+      const xi=pts[i][0],yi=pts[i][1],xj=pts[j][0],yj=pts[j][1];
+      if(((yi>my)!==(yj>my))&&(mx<(xj-xi)*(my-yi)/(yj-yi)+xi))inside=!inside;
+    }
+    if(inside)return true;
+  }
+  return false;
+}
+function ensureFree(mx,my){
+  if(!blocked(mx,my))return[mx,my];
+  for(let r=3;r<90;r+=3)for(let a=0;a<14;a++){
+    const x=mx+Math.cos(a/14*6.283)*r,y=my+Math.sin(a/14*6.283)*r;
+    if(!blocked(x,y))return[x,y];
+  }
+  return[mx,my];
+}
+
+/* ---------- insegne neon + riflessi ---------- */
+function signTexture(word,color,vertical){
+  const c=document.createElement('canvas');c.width=vertical?96:384;c.height=vertical?384:96;
+  const g=c.getContext('2d');
+  g.fillStyle='rgba(8,10,28,0.92)';g.fillRect(0,0,c.width,c.height);
+  g.strokeStyle=color;g.lineWidth=5;g.strokeRect(5,5,c.width-10,c.height-10);
+  g.fillStyle=color;g.shadowColor=color;g.shadowBlur=18;
+  g.font='bold '+(vertical?44:52)+'px Arial';g.textAlign='center';g.textBaseline='middle';
+  if(vertical){[...word].forEach((ch,i)=>g.fillText(ch,48,42+i*52));}
+  else g.fillText(word,192,50);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
+{
+  const words=[['GAME','#7ee8ff'],['ANIME','#ff8fa3'],['MAID','#ffd977'],['ARCADE','#a7f3c9'],
+    ['FIGURE','#ffb74d'],['RADIO','#7ee8ff'],['MANGA','#ff8fa3'],['RAMEN','#ffd977'],['HOTEL','#b388ff'],['PC','#a7f3c9']];
+  const big=buildingPolys.filter(b=>b.h>16&&Math.hypot(b.cx,b.cy)<150)
+    .sort((a,b)=>Math.hypot(a.cx,a.cy)-Math.hypot(b.cx,b.cy)).slice(0,20);
+  big.forEach((b,i)=>{
+    const [word,color]=words[i%words.length],vertical=i%2===0;
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(vertical?2.6:10,vertical?10:2.6),
+      new THREE.MeshBasicMaterial({map:signTexture(word,color,vertical),transparent:true,side:THREE.DoubleSide}));
+    const ang=Math.atan2(-b.cy,-b.cx);
+    const rx=(b.maxx-b.minx)/2+0.7,ry=(b.maxy-b.miny)/2+0.7;
+    sign.position.copy(V3(b.cx+Math.cos(ang)*rx,b.cy+Math.sin(ang)*ry,clamp(b.h*0.62,6,30)));
+    sign.lookAt(0,sign.position.y,0);scene.add(sign);
+    // riflesso sul bagnato
+    const refl=new THREE.Mesh(new THREE.PlaneGeometry(vertical?2.2:8,13),
+      new THREE.MeshBasicMaterial({color:new THREE.Color(color),transparent:true,opacity:0.16,blending:THREE.AdditiveBlending,depthWrite:false}));
+    refl.rotation.x=-Math.PI/2;
+    refl.position.copy(V3(b.cx+Math.cos(ang)*(rx+7),b.cy+Math.sin(ang)*(ry+7),0.09));
+    scene.add(refl);
+  });
+}
+
+/* ---------- ferrovia sopraelevata + treno ---------- */
+let train;
+{
+  const deckMat=new THREE.MeshStandardMaterial({color:0x3d466e,roughness:0.6,metalness:0.4});
+  for(const rail of MAP.rails){
+    if(rail.length<2)continue;
+    ribbon(rail,4.6,9,0x3d466e);
+  }
+  const pillarGeo=new THREE.CylinderGeometry(0.8,1,9,8);
+  for(let z=-210;z<=210;z+=30){
+    const p=new THREE.Mesh(pillarGeo,deckMat);
+    p.position.set(118,4.5,z);p.castShadow=true;scene.add(p);
+  }
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(6,0.7,440),deckMat);
+  deck.position.set(118,9.2,0);scene.add(deck);
+  train=new THREE.Group();
+  const bodyMat=new THREE.MeshStandardMaterial({color:0xc8d2e8,roughness:0.3,metalness:0.7});
+  const winMat=new THREE.MeshBasicMaterial({color:0xffe2a8});
+  for(let car=0;car<5;car++){
+    const body=new THREE.Mesh(new THREE.BoxGeometry(3,3.1,19),bodyMat);
+    body.position.set(0,0,car*20);body.castShadow=true;train.add(body);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.06,0.8,18.6),
+      new THREE.MeshBasicMaterial({color:0x7ee8ff}));
+    stripe.position.set(0,0.55,car*20);train.add(stripe);
+    const wins=new THREE.Mesh(new THREE.BoxGeometry(3.06,0.9,17),winMat);
+    wins.position.set(0,0.95,car*20);train.add(wins);
+  }
+  train.position.set(118,11.3,-260);scene.add(train);
+}
+
+/* ---------- Key (dal concept: cappotto nero, chiave dorata) ---------- */
+function buildKey(){
+  const g=new THREE.Group();
+  const coat=new THREE.MeshStandardMaterial({color:0x14161f,roughness:0.65,metalness:0.25});
+  const gold=new THREE.MeshStandardMaterial({color:0xffc95e,roughness:0.25,metalness:0.9,emissive:0x8a5a00,emissiveIntensity:0.9});
+  const skin=new THREE.MeshStandardMaterial({color:0xf2c79b,roughness:0.7});
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.52,1.15,10),coat);
+  torso.position.y=1.28;torso.castShadow=true;g.add(torso);
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.78,0.85,10,1,true),coat);
+  skirt.position.y=0.62;g.add(skirt);
+  const trim=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.035,8,24),gold);
+  trim.rotation.x=Math.PI/2;trim.position.y=0.98;g.add(trim);
+  const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(0.13),gold);
+  emblem.position.set(0,1.52,-0.4);g.add(emblem);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.31,20,16),skin);
+  head.position.y=2.12;head.castShadow=true;g.add(head);
+  const hairMat=new THREE.MeshStandardMaterial({color:0x10121c,roughness:0.85});
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.35,18,14),hairMat);
+  hair.position.set(0,2.26,-0.05);hair.scale.set(1,0.82,1);g.add(hair);
+  for(let i=0;i<7;i++){
+    const spike=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.42,6),hairMat);
+    const a=i/7*6.283;
+    spike.position.set(Math.cos(a)*0.24,2.5,Math.sin(a)*0.24-0.04);
+    spike.rotation.set(Math.sin(a)*0.7,0,-Math.cos(a)*0.7);g.add(spike);
+  }
+  const legGeo=new THREE.CylinderGeometry(0.13,0.16,0.95,8);
+  const legL=new THREE.Mesh(legGeo,coat);legL.position.set(-0.2,0.48,0);g.add(legL);
+  const legR=new THREE.Mesh(legGeo,coat);legR.position.set(0.2,0.48,0);g.add(legR);
+  const armGeo=new THREE.CylinderGeometry(0.1,0.12,0.95,8);
+  const armL=new THREE.Mesh(armGeo,coat);armL.position.set(-0.48,1.32,0);armL.rotation.z=0.28;g.add(armL);
+  const armR=new THREE.Mesh(armGeo,coat);armR.position.set(0.48,1.32,0);armR.rotation.z=-0.28;g.add(armR);
+  // la Chiave dorata in mano
+  const key=new THREE.Group();
+  const bow=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.045,10,24),gold);key.add(bow);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.62,8),gold);
+  stem.position.y=-0.42;key.add(stem);
+  const tooth1=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.06,0.06),gold);
+  tooth1.position.set(0.09,-0.62,0);key.add(tooth1);
+  const tooth2=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.06,0.06),gold);
+  tooth2.position.set(0.07,-0.48,0);key.add(tooth2);
+  key.position.set(0.62,0.92,0.08);key.rotation.z=0.25;g.add(key);
+  const keyLight=new THREE.PointLight(0xffc95e,14,9,1.8);keyLight.position.copy(key.position);g.add(keyLight);
+  g.userData={legL,legR,armL,armR,key};
+  return g;
+}
+/* ---------- Aia (AI buona luminosa con ali) ---------- */
+function buildAia(){
+  const g=new THREE.Group();
+  const glow=new THREE.MeshStandardMaterial({color:0xd6f6ff,emissive:0x7ee8ff,emissiveIntensity:1.5,transparent:true,opacity:0.94,roughness:0.2});
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.24,20,16),glow);head.position.y=0.62;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.27,18,14),
+    new THREE.MeshStandardMaterial({color:0xbfeaff,emissive:0x5ec8ff,emissiveIntensity:0.9,transparent:true,opacity:0.85}));
+  hair.position.set(0,0.72,-0.05);hair.scale.set(1,0.85,1);g.add(hair);
+  const dress=new THREE.Mesh(new THREE.ConeGeometry(0.42,1.05,14,1,true),
+    new THREE.MeshStandardMaterial({color:0x9fe4ff,emissive:0x3fa8d8,emissiveIntensity:0.75,transparent:true,opacity:0.62,side:THREE.DoubleSide}));
+  dress.position.y=0.02;g.add(dress);
+  const wingMat=new THREE.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:0.55,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
+  const wings=[];
+  [-1,1].forEach(side=>{
+    for(let i=0;i<3;i++){
+      const wing=new THREE.Mesh(new THREE.CircleGeometry(0.52-i*0.1,18),wingMat);
+      wing.scale.set(1.7,0.55,1);
+      wing.position.set(side*(0.48+i*0.1),0.48-i*0.17,-0.16);
+      wing.rotation.z=side*(0.5-i*0.34);
+      g.add(wing);wings.push({wing,side,base:wing.rotation.z});
+    }
+  });
+  const light=new THREE.PointLight(0x7ee8ff,26,16,1.8);light.position.y=0.4;g.add(light);
+  g.userData={wings};
+  return g;
+}
+/* ---------- SLOP glitch ---------- */
+function buildSlop(color){
+  const g=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),
+    new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.85,roughness:0.3,flatShading:true,transparent:true,opacity:0.94}));
+  core.castShadow=true;g.add(core);
+  const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.62,1),
+    new THREE.MeshBasicMaterial({color:0xff3d68,wireframe:true,transparent:true,opacity:0.55}));
+  g.add(wire);
+  const eyeMat=new THREE.MeshBasicMaterial({color:0xffffff});
+  [-0.42,0.42].forEach(x=>{
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),eyeMat);
+    eye.position.set(x,0.25,1.08);g.add(eye);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),new THREE.MeshBasicMaterial({color:0x1c0a14}));
+    pupil.position.set(x,0.25,1.22);g.add(pupil);
+  });
+  for(let i=0;i<8;i++){
+    const shard=new THREE.Mesh(new THREE.BoxGeometry(rand(0.25,0.7),rand(0.08,0.3),0.06),
+      new THREE.MeshBasicMaterial({color:[0xff3d68,0xb388ff,0x7ee8ff][i%3],transparent:true,opacity:0.85}));
+    const a=i/8*6.283;
+    shard.position.set(Math.cos(a)*1.9,rand(-0.8,1),Math.sin(a)*1.9);
+    shard.rotation.set(rand(0,3),rand(0,3),rand(0,3));g.add(shard);
+  }
+  const light=new THREE.PointLight(color,30,20,1.9);g.add(light);
+  g.userData={core,wire};
+  return g;
+}
+
+const player={pos:new THREE.Vector3(0,0,20),velY:0,y:0,angle:Math.PI,hp:5,invuln:0,attackCd:0};
+const keyMesh=buildKey();scene.add(keyMesh);
+const aiaMesh=buildAia();scene.add(aiaMesh);
+const slops=[];
+[[0,58,0xff3d68,'Clickbait'],[-72,34,0xb388ff,'Deepfake'],[86,-28,0xff8a3d,'SpamBot']].forEach(([mx,my,color,name])=>{
+  const [fx,fy]=ensureFree(mx,my);
+  const mesh=buildSlop(color);scene.add(mesh);
+  slops.push({mesh,name,hp:3,alive:true,pos:V3(fx,fy,2.6),phase:rand(0,6.28),portal:null});
+});
+/* pioggia */
+let rain;
+{
+  const N=1400,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=rand(-170,170);pos[i*3+1]=rand(0,70);pos[i*3+2]=rand(-170,170);}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  rain=new THREE.Points(geo,new THREE.PointsMaterial({color:0xaadfff,size:0.16,transparent:true,opacity:0.65}));
+  scene.add(rain);
+}
+
+/* ---------- audio ---------- */
+let audioOn=true,toneReady=false;
+async function initAudio(){
+  if(toneReady||typeof Tone==='undefined')return;
+  try{
+    await Tone.start();toneReady=true;
+    const pad=new Tone.PolySynth(Tone.Synth,{oscillator:{type:'triangle'},envelope:{attack:0.6,decay:0.4,sustain:0.5,release:1.6}}).toDestination();
+    pad.volume.value=-24;
+    const chords=[['A3','C4','E4'],['F3','A3','C4'],['C4','E4','G4'],['G3','B3','D4']];let ci=0;
+    new Tone.Loop(time=>{if(audioOn)pad.triggerAttackRelease(chords[ci++%4],'2n',time);},'2n').start(0);
+    const arp=new Tone.Synth({oscillator:{type:'square'},envelope:{attack:0.005,decay:0.1,sustain:0,release:0.08}}).toDestination();
+    arp.volume.value=-27;
+    const notes=['A4','C5','E5','A5','G5','E5','C5','E5'];let ni=0;
+    new Tone.Loop(time=>{if(audioOn)arp.triggerAttackRelease(notes[ni++%8],'16n',time);},'8n').start(0);
+    Tone.Transport.bpm.value=104;Tone.Transport.start();
+  }catch(e){}
+}
+function zap(kind){
+  if(!toneReady||typeof Tone==='undefined'||!audioOn)return;
+  try{
+    const s=new Tone.Synth({oscillator:{type:kind==='send'?'triangle':'sawtooth'}}).toDestination();
+    s.volume.value=-16;
+    const notes=kind==='send'?['A5','E6','A6']:kind==='hurt'?['A2','F2']:['E6','A5'];
+    notes.forEach((n,i)=>s.triggerAttackRelease(n,'12n',Tone.now()+i*0.08));
+    setTimeout(()=>s.dispose(),800);
+  }catch(e){}
+}
+
+/* ---------- HUD / dialoghi ---------- */
+let sent=0,started=false,won=false;
+function say(who,text){$('who').textContent=who;$('text').textContent=text;}
+function updateStats(){$('stats').textContent=`SLOP rimandate: ${sent}/3 · HP Key: ${Math.max(0,player.hp)}/5`;}
+
+/* ---------- controlli ---------- */
+const keys={};let camYaw=0,camPitch=0.34,camDist=15,dragging=false,lastPX=0,lastPY=0;
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='KeyE')attack();
+  if(e.code==='Space'){jump();e.preventDefault();}
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPX=e.clientX;lastPY=e.clientY;});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  camYaw-=(e.clientX-lastPX)*0.005;
+  camPitch=clamp(camPitch+(e.clientY-lastPY)*0.004,0.08,1.15);
+  lastPX=e.clientX;lastPY=e.clientY;
+});
+addEventListener('wheel',e=>camDist=clamp(camDist+e.deltaY*0.02,8,30),{passive:true});
+let joyVec={x:0,y:0};
+{
+  const joy=$('joy'),stick=$('stick');let active=false;
+  const setStick=e=>{
+    const r=joy.getBoundingClientRect();
+    let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const len=Math.hypot(dx,dy),max=38;
+    if(len>max){dx*=max/len;dy*=max/len;}
+    stick.style.left=(34+dx)+'px';stick.style.top=(34+dy)+'px';
+    joyVec={x:dx/max,y:dy/max};
+  };
+  joy.addEventListener('pointerdown',e=>{active=true;joy.setPointerCapture(e.pointerId);setStick(e);});
+  joy.addEventListener('pointermove',e=>{if(active)setStick(e);});
+  const end=()=>{active=false;joyVec={x:0,y:0};stick.style.left='34px';stick.style.top='34px';};
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+  $('btnAttack').addEventListener('click',attack);
+  $('btnJump').addEventListener('click',jump);
+}
+function jump(){if(started&&player.y===0)player.velY=7.2;}
+let beam=null,beamT=0;
+function attack(){
+  if(!started||won||player.attackCd>0)return;
+  const target=slops.filter(s=>s.alive).sort((a,b)=>
+    a.pos.distanceTo(player.pos)-b.pos.distanceTo(player.pos))[0];
+  if(!target||target.pos.distanceTo(player.pos)>19){
+    say('Aia','Nessuna SLOP a portata della Chiave, Key. Avvicinati a una di quelle entità glitch.');
+    return;
+  }
+  player.attackCd=0.55;
+  player.angle=Math.atan2(target.pos.x-player.pos.x,target.pos.z-player.pos.z);
+  // raggio dorato
+  if(beam)scene.remove(beam);
+  const from=player.pos.clone().add(new THREE.Vector3(0.6,1.1,0));
+  const dir=target.pos.clone().sub(from),len=dir.length();
+  beam=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.2,len,8),
+    new THREE.MeshBasicMaterial({color:0xffd977,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending}));
+  beam.position.copy(from).add(dir.clone().multiplyScalar(0.5));
+  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  scene.add(beam);beamT=0.22;
+  target.hp--;zap('hit');
+  target.mesh.scale.setScalar(1.25);
+  if(target.hp<=0){
+    target.alive=false;sent++;zap('send');
+    const portal=new THREE.Mesh(new THREE.TorusGeometry(2.1,0.16,12,40),
+      new THREE.MeshBasicMaterial({color:0x7ee8ff,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending}));
+    portal.position.copy(target.pos);portal.lookAt(camera.position);scene.add(portal);
+    target.portal=portal;
+    say('Aia',target.name+' rimandata nel mondo digitale! '+sent+'/3. '+
+      (sent<3?'Le altre SLOP sono segnate dal bagliore rosso: cercale tra le insegne.':'Akihabara è pulita, Key.'));
+    updateStats();
+    if(sent>=3){
+      won=true;
+      $('objective').textContent='Demo completata: Akihabara è libera dalle SLOP.';
+      setTimeout(()=>say('Key','Tre SLOP rimandate a casa. Ma quella voce nei loro ricordi... MOTHER. Non è finita, Aia.'),2600);
+    }
+  }else{
+    say('Aia','Colpita! '+target.name+' ha ancora '+target.hp+' HP. Ancora con E, Key!');
+  }
+}
+$('startBtn').onclick=()=>{
+  initAudio();started=true;$('start').style.display='none';
+  say('Aia','Eccoci dentro il concept, Key: Akihabara vera, in 3D. Tre SLOP infestano l\'incrocio: avvicinati e premi E per rimandarle indietro.');
+};
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock();
+let walkPhase=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  // movimento camera-relativo
+  let ix=0,iz=0;
+  if(started){
+    if(keys.KeyW||keys.ArrowUp)iz+=1;
+    if(keys.KeyS||keys.ArrowDown)iz-=1;
+    if(keys.KeyA||keys.ArrowLeft)ix-=1;
+    if(keys.KeyD||keys.ArrowRight)ix+=1;
+    ix+=joyVec.x;iz-=joyVec.y;
+  }
+  const moving=Math.hypot(ix,iz)>0.12;
+  if(moving){
+    const speed=(keys.ShiftLeft||keys.ShiftRight)?17:9.5;
+    const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
+    // avanti camera = direzione verso cui guarda (da camera a giocatore)
+    let dx=(-sin)*iz+cos*ix,dz=(-cos)*iz+(-sin)*ix;
+    const len=Math.hypot(dx,dz);dx/=len;dz/=len;
+    const nx=player.pos.x+dx*speed*dt,nz=player.pos.z+dz*speed*dt;
+    if(!blocked(nx,-player.pos.z))player.pos.x=nx;
+    if(!blocked(player.pos.x,-nz))player.pos.z=nz;
+    const targetAngle=Math.atan2(dx,dz);
+    let diff=targetAngle-player.angle;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    player.angle+=diff*Math.min(1,dt*12);
+    walkPhase+=dt*speed*1.35;
+  }
+  // salto / gravità
+  if(player.y>0||player.velY>0){
+    player.y+=player.velY*dt;player.velY-=21*dt;
+    if(player.y<=0){player.y=0;player.velY=0;}
+  }
+  if(player.attackCd>0)player.attackCd-=dt;
+  if(player.invuln>0)player.invuln-=dt;
+  keyMesh.position.set(player.pos.x,player.y+(moving?Math.abs(Math.sin(walkPhase))*0.09:Math.sin(t*2)*0.02),player.pos.z);
+  keyMesh.rotation.y=player.angle;
+  const u=keyMesh.userData,swing=moving?Math.sin(walkPhase)*0.65:0;
+  u.legL.rotation.x=swing;u.legR.rotation.x=-swing;
+  u.armL.rotation.x=-swing*0.8;u.armR.rotation.x=swing*0.8;
+  u.key.rotation.z=0.25+Math.sin(t*2.4)*0.12;
+  keyMesh.visible=!(player.invuln>0&&Math.floor(t*14)%2===0);
+  // Aia segue fluttuando
+  const aiaTarget=new THREE.Vector3(
+    player.pos.x+Math.sin(player.angle+2.5)*2.4,
+    2.5+Math.sin(t*2.1)*0.28,
+    player.pos.z+Math.cos(player.angle+2.5)*2.4);
+  aiaMesh.position.lerp(aiaTarget,Math.min(1,dt*3.2));
+  aiaMesh.lookAt(camera.position.x,aiaMesh.position.y,camera.position.z);
+  aiaMesh.userData.wings.forEach((w,i)=>{
+    w.wing.rotation.z=w.base+w.side*Math.sin(t*9+i)*0.38;
+  });
+  // SLOP
+  let nearest=1e9;
+  for(const s of slops){
+    if(s.portal){
+      s.portal.rotation.z+=dt*4;
+      s.mesh.scale.multiplyScalar(Math.max(0,1-dt*2.6));
+      s.mesh.position.lerp(s.portal.position,dt*3);
+      if(s.mesh.scale.x<0.03){scene.remove(s.mesh);scene.remove(s.portal);s.portal=null;}
+      continue;
+    }
+    if(!s.alive)continue;
+    const dist=s.pos.distanceTo(player.pos);
+    nearest=Math.min(nearest,dist);
+    if(started&&dist<46&&dist>4.2){
+      const dir=player.pos.clone().sub(s.pos).setY(0).normalize();
+      const nx=s.pos.x+dir.x*dt*3.4,nz=s.pos.z+dir.z*dt*3.4;
+      if(!blocked(nx,-s.pos.z))s.pos.x=nx;
+      if(!blocked(s.pos.x,-nz))s.pos.z=nz;
+    }
+    s.pos.y=2.6+Math.sin(t*2.2+s.phase)*0.45;
+    s.mesh.position.copy(s.pos);
+    s.mesh.rotation.y+=dt*1.4;
+    s.mesh.userData.core.rotation.x+=dt*1.1;
+    s.mesh.userData.wire.rotation.y-=dt*2.2;
+    const glitch=1+Math.sin(t*17+s.phase)*0.05;
+    s.mesh.scale.lerp(new THREE.Vector3(glitch,glitch,glitch),dt*8);
+    if(started&&dist<3.4&&player.invuln<=0){
+      player.hp--;player.invuln=1.4;zap('hurt');updateStats();
+      const away=player.pos.clone().sub(s.pos).setY(0).normalize();
+      player.pos.add(away.multiplyScalar(4));
+      if(player.hp<=0){
+        player.hp=5;player.pos.set(0,0,20);
+        say('Aia','Key! Ti ho tirato fuori dai guai e riportato all\'incrocio. HP ripristinati: riproviamo con calma.');
+        updateStats();
+      }else{
+        say('Aia','Attenzione, '+s.name+' ti ha colpito! HP '+player.hp+'/5. Colpiscila con E da distanza di sicurezza.');
+      }
+    }
+  }
+  $('prompt').style.display=(started&&!won&&nearest<19)?'block':'none';
+  // raggio
+  if(beam){beamT-=dt;beam.material.opacity=Math.max(0,beamT/0.22)*0.95;
+    if(beamT<=0){scene.remove(beam);beam=null;}}
+  // treno sopraelevato
+  train.position.z+=dt*38;
+  if(train.position.z>330)train.position.z=-430;
+  // pioggia
+  const rp=rain.geometry.attributes.position;
+  for(let i=0;i<rp.count;i++){
+    let y=rp.getY(i)-dt*34;
+    if(y<0)y=70;
+    rp.setY(i,y);
+  }
+  rp.needsUpdate=true;
+  rain.position.x=player.pos.x*0.85;rain.position.z=player.pos.z*0.85;
+  // camera terza persona (come nel concept: Key di spalle)
+  const camTarget=new THREE.Vector3(player.pos.x,2.1+player.y,player.pos.z);
+  const camPos=new THREE.Vector3(
+    player.pos.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
+    2.1+Math.sin(camPitch)*camDist,
+    player.pos.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
+  camera.position.lerp(camPos,Math.min(1,dt*5));
+  camera.lookAt(camTarget);
+  neonLight.intensity=850+Math.sin(t*7)*90;
+  renderer.render(scene,camera);
+}
+updateStats();
+$('loading').style.display='none';
+animate();
+</script>
+</body>
+</html>
