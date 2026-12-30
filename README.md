@@ -4,7 +4,7 @@
 
 **20XX. Le AI sono uscite dallo schermo.**
 
-▶ **Gioca ora: https://sciascillo.github.io/isekai/**
+▶ **Gioca ora: https://sciascillo.github.io/isekai-the-game/**
 
 Un JRPG di **AiSlop Studios** · Created by **sciascillo**
 
