@@ -42,6 +42,15 @@ la piccola AI guida **Piko** — ma le SLOP sussurrano ricordi umani, e
 - E / Invio / pulsante A: parlare e interagire
 - I distributori curano la squadra e salvano la partita
 
+## Demo 3D
+
+▶ **Prova la demo 3D: https://sciascillo.github.io/isekai-the-game/demo3d.html**
+
+Lo stesso incrocio di Akihabara in terza persona (Three.js): edifici reali
+estrusi in 3D, Key e Aia con modelli animati, treno sopraelevato, pioggia,
+neon con bloom, particelle e 3 SLOP da rimandare con il raggio dorato.
+Asset gratuiti: vedi [ASSETS-CREDITS.md](ASSETS-CREDITS.md).
+
 ## Tecnologia
 
 - Motore grafico: [Phaser 3](https://phaser.io) (CDN)
