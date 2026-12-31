@@ -8,6 +8,8 @@
 
 Un JRPG di **AiSlop Studios** · Created by **sciascillo**
 
+[![🥟 Buy me a Panzerotto](https://img.shields.io/badge/%F0%9F%A5%9F-Buy_me_a_Panzerotto-8A6420?style=for-the-badge)](https://buymeacoffee.com/sciascillo)
+
 ## La storia
 
 Nel 20XX le intelligenze artificiali sono riuscite a uscire dal mondo digitale.
